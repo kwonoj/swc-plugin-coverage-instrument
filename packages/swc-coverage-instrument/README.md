@@ -29,6 +29,8 @@ let visitor = swc_coverage_instrument::create_coverage_instrumentation_visitor(
 let fold = as_folder(visitor);
 ```
 
+For compact output, call `visitor.with_compact_json_context(program, unresolved_mark)` with the resolved program and the compiler’s unresolved mark. This keeps compact coverage metadata readable when the input references the global `JSON`.
+
 `InstrumentationOptions` is a subset of istanbul's instrumentation options. Refer [istanbul's option](https://github.com/istanbuljs/istanbuljs/blob/master/packages/istanbul-lib-instrument/src/instrumenter.js#L16-L27=) for the same configuration flags.
 
 For the logging, this package does not init any subscriber by itself. Caller should setup proper `tracing-subscriber` as needed.

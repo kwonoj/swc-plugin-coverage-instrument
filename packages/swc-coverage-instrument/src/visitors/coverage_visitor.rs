@@ -1,8 +1,8 @@
 use swc_core::{
-    common::{comments::Comments, util::take::Take, SourceMapper, DUMMY_SP},
+    common::{comments::Comments, util::take::Take, Mark, SourceMapper, SyntaxContext, DUMMY_SP},
     ecma::{
         ast::*,
-        utils::IsDirective,
+        utils::{IdentUsageFinder, IsDirective},
         visit::{noop_visit_mut_type, VisitMut, VisitMutWith, VisitWith},
     },
 };
@@ -13,7 +13,10 @@ use crate::{
     instrumentation_stmt_counter_helper, instrumentation_visitor, InstrumentOptions,
 };
 
-create_instrumentation_visitor!(CoverageVisitor { file_path: String });
+create_instrumentation_visitor!(CoverageVisitor {
+    file_path: String,
+    json_context: SyntaxContext
+});
 
 /// Public interface to create a visitor performs transform to inject
 /// coverage instrumentation counter.
@@ -37,10 +40,24 @@ pub fn create_coverage_instrumentation_visitor<C: Clone + Comments, S: SourceMap
         vec![],
         None,
         filename,
+        SyntaxContext::empty(),
     )
 }
 
 impl<C: Clone + Comments, S: SourceMapper> CoverageVisitor<C, S> {
+    /// Reuse a global JSON reference already present in the program. Introducing
+    /// one into a file that shadows JSON can rename user bindings in function source.
+    pub fn with_compact_json_context(mut self, program: &Program, unresolved_mark: Mark) -> Self {
+        if self.instrument_options.compact {
+            let ctxt = SyntaxContext::empty().apply_mark(unresolved_mark);
+            let json = Ident::new("JSON".into(), DUMMY_SP, ctxt);
+            if IdentUsageFinder::find(&json, program) {
+                self.json_context = ctxt;
+            }
+        }
+        self
+    }
+
     instrumentation_counter_helper!();
     instrumentation_stmt_counter_helper!();
 
@@ -92,6 +109,7 @@ impl<C: Clone + Comments, S: SourceMapper> CoverageVisitor<C, S> {
             self.cov.borrow().as_ref(),
             &self.comments,
             self.instrument_options.debug_initial_coverage_comment,
+            self.instrument_options.compact.then_some(self.json_context),
         );
 
         // explicitly call this.varName to ensure coverage is always initialized

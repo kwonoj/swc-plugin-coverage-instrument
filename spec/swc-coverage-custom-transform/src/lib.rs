@@ -17,10 +17,10 @@ use swc_core::{
         comments::{Comments, SingleThreadedComments},
         errors::SourceMapper,
         sync::Lazy,
-        FileName, FilePathMapping, SourceMap,
+        FileName, FilePathMapping, Mark, SourceMap,
     },
     ecma::{
-        ast::{noop_pass, Pass},
+        ast::{noop_pass, Pass, Program},
         visit::visit_mut_pass,
     },
 };
@@ -101,18 +101,21 @@ pub fn transform_sync(
                 let comments = SingleThreadedComments::default();
 
                 let fm = c.cm.new_source_file(filename.clone().into(), s);
+                let unresolved_mark = *options.unresolved_mark.get_or_insert_with(Mark::new);
                 c.process_js_with_custom_pass(
                     fm,
                     None,
                     handler,
                     &options,
                     comments.clone(),
-                    |_program| {
+                    |program| {
                         coverage_instrument(
                             c.cm.clone(),
                             comments.clone(),
                             instrument_option,
                             filename.to_string(),
+                            program,
+                            unresolved_mark,
                         )
                     },
                     |_| noop_pass(),
@@ -128,9 +131,12 @@ fn coverage_instrument<'a, C: Comments + 'a + std::clone::Clone, S: 'a + SourceM
     comments: C,
     instrument_options: InstrumentOptions,
     filename: String,
+    program: &Program,
+    unresolved_mark: Mark,
 ) -> impl Pass + 'a {
     let visitor =
-        create_coverage_instrumentation_visitor(source_map, comments, instrument_options, filename);
+        create_coverage_instrumentation_visitor(source_map, comments, instrument_options, filename)
+            .with_compact_json_context(program, unresolved_mark);
 
     visit_mut_pass(visitor)
 }

@@ -42,6 +42,9 @@ jsc: {
 ```
 interface InstrumentationOptions {
   coverageVariable?: String,
+  // Encode generated coverage metadata as compact JSON (default: false).
+  // Function bodies keep their usual formatting. Static readers need to
+  // recognize JSON.parse(stringLiteral) in coverageData when enabled.
   compact?: bool,
   reportLogic?: bool,
   ignoreClassMethods?: Array<String>,
@@ -72,6 +75,8 @@ let visitor = swc_coverage_instrument::create_coverage_instrumentation_visitor(
 
 let fold = as_folder(visitor);
 ```
+
+For compact output, call `visitor.with_compact_json_context(program, unresolved_mark)` with the resolved program and the compiler’s unresolved mark. This keeps compact coverage metadata readable when the input references the global `JSON`.
 
 # Building / Testing
 

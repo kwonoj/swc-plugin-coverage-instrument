@@ -103,7 +103,8 @@ pub fn process(program: Program, metadata: TransformPluginProgramMetadata) -> Pr
         metadata.comments.as_ref(),
         instrument_options,
         filename.to_string(),
-    );
+    )
+    .with_compact_json_context(&program, metadata.unresolved_mark);
 
     program.apply(&mut visit_mut_pass(visitor))
 }
