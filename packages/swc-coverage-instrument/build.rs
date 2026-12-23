@@ -1,17 +1,10 @@
-use std::{
-    collections::hash_map::DefaultHasher,
-    hash::{Hash, Hasher},
-};
-
-/// Create compile-time constant values for the coverage schema hash & coverage lib version hash (magic-value)
+/// Create compile-time constant values for the coverage schema key & its value (magic-value)
 fn main() {
     let magic_key = "_coverageSchema";
-    let mut hasher = DefaultHasher::new();
-    let name = std::env::var("CARGO_PKG_NAME").unwrap();
-    // Use major as schema version, changing schema means major breaking anyway.
-    let version = std::env::var("CARGO_PKG_VERSION_MAJOR").unwrap();
-    format!("{}@{}", name, version).hash(&mut hasher);
-    let magic_value = hasher.finish().to_string();
+    // Must be the same as MAGIC_VALUE in istanbul-lib-instrument, sha1("istanbul-lib-instrument@4").
+    // Its readInitialCoverage ignores coverage data with any other value.
+    // https://github.com/istanbuljs/istanbuljs/blob/main/packages/istanbul-lib-instrument/src/constants.js
+    let magic_value = "1a1c01bbd47fc00a2c39e90264f33305004495a9";
 
     let out_dir = std::env::var_os("OUT_DIR").unwrap();
     let path = std::path::Path::new(&out_dir).join("constants.rs");
